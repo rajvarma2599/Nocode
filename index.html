@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>No-Code Website Builder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .main-content {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+
+        .sidebar {
+            width: 300px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            background: #f9f9f9;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: white;
+            border-bottom-color: #667eea;
+            color: #667eea;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .component {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            cursor: grab;
+            transition: all 0.3s;
+        }
+
+        .component:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .component.dragging {
+            opacity: 0.5;
+        }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .canvas-toolbar {
+            background: white;
+            padding: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .device-selector {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .device-btn {
+            padding: 0.5rem;
+            border: 1px solid #e0e0e0;
+            background: white;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .device-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .canvas {
+            flex: 1;
+            background: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .canvas-content {
+            background: white;
+            width: 100%;
+            max-width: 1200px;
+            min-height: 600px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .canvas-content.mobile {
+            max-width: 375px;
+        }
+
+        .canvas-content.tablet {
+            max-width: 768px;
+        }
+
+        .drop-zone {
+            min-height: 100px;
+            border: 2px dashed #ccc;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            transition: all 0.3s;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .component-in-canvas {
+            position: relative;
+            margin-bottom: 1rem;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .component-in-canvas:hover .component-controls {
+            opacity: 1;
+        }
+
+        .component-in-canvas.selected {
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .component-controls {
+            position: absolute;
+            top: -30px;
+            right: 0;
+            background: #667eea;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .control-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .properties-panel {
+            width: 300px;
+            background: white;
+            border-left: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .properties-header {
+            padding: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: bold;
+        }
+
+        .properties-content {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .property-group {
+            margin-bottom: 1rem;
+        }
+
+        .property-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+
+        .property-group input,
+        .property-group textarea,
+        .property-group select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+        }
+
+        .preview-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            width: 90%;
+            height: 90%;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .preview-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: #333;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .preview-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Component Styles */
+        .hero-component {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+
+        .hero-title {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .hero-subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .text-component {
+            padding: 2rem;
+        }
+
+        .text-heading {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .text-content {
+            line-height: 1.6;
+        }
+
+        .button-component {
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+        }
+
+        .image-component {
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .component-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .sidebar, .properties-panel {
+                width: 100%;
+                height: 200px;
+            }
+
+            .canvas-container {
+                height: calc(100vh - 80px - 400px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">No-Code Builder</div>
+        <div class="header-actions">
+            <button class="btn" id="preview-btn">Preview</button>
+            <button class="btn" id="export-btn">Export</button>
+        </div>
+    </header>
+
+    <div class="main-content">
+        <div class="sidebar">
+            <div class="tabs">
+                <div class="tab active" data-tab="components">Components</div>
+                <div class="tab" data-tab="templates">Templates</div>
+            </div>
+            <div class="sidebar-content">
+                <div id="components-tab" class="tab-content">
+                    <div class="component" draggable="true" data-type="hero">
+                        <i class="icon">🎯</i> Hero Section
+                    </div>
+                    <div class="component" draggable="true" data-type="text">
+                        <i class="icon">📝</i> Text Block
+                    </div>
+                    <div class="component" draggable="true" data-type="button">
+                        <i class="icon">🔘</i> Button
+                    </div>
+                    <div class="component" draggable="true" data-type="image">
+                        <i class="icon">🖼️</i> Image
+                    </div>
+                </div>
+                <div id="templates-tab" class="tab-content" style="display: none;">
+                    <div class="component" data-type="template">
+                        <i class="icon">🏢</i> Business Template
+                    </div>
+                    <div class="component" data-type="template">
+                        <i class="icon">🛍️</i> E-commerce Template
+                    </div>
+                    <div class="component" data-type="template">
+                        <i class="icon">📱</i> Portfolio Template
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <div class="canvas-toolbar">
+                <div class="device-selector">
+                    <button class="device-btn active" data-device="desktop">🖥️ Desktop</button>
+                    <button class="device-btn" data-device="tablet">📱 Tablet</button>
+                    <button class="device-btn" data-device="mobile">📱 Mobile</button>
+                </div>
+                <button class="btn" id="ai-suggest">AI Suggest Layout</button>
+            </div>
+            <div class="canvas">
+                <div class="canvas-content" id="canvas-content">
+                    <div class="drop-zone">
+                        Drag components here to start building
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="properties-panel">
+            <div class="properties-header">Properties</div>
+            <div class="properties-content" id="properties-content">
+                <p>Select a component to edit its properties</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="preview-modal" id="preview-modal">
+        <div class="preview-content">
+            <button class="preview-close" id="preview-close">Close</button>
+            <iframe class="preview-iframe" id="preview-iframe"></iframe>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tabContents.forEach(tc => tc.style.display = 'none');
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab + '-tab').style.display = 'block';
+            });
+        });
+
+        // Device switching
+        const deviceBtns = document.querySelectorAll('.device-btn');
+        const canvasContent = document.getElementById('canvas-content');
+
+        deviceBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                deviceBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                canvasContent.className = 'canvas-content ' + btn.dataset.device;
+            });
+        });
+
+        // Drag and Drop
+        let draggedElement = null;
+        let selectedComponent = null;
+
+        document.addEventListener('dragstart', (e) => {
+            if (e.target.classList.contains('component')) {
+                draggedElement = e.target;
+                e.target.classList.add('dragging');
+            }
+        });
+
+        document.addEventListener('dragend', (e) => {
+            if (draggedElement) {
+                draggedElement.classList.remove('dragging');
+                draggedElement = null;
+            }
+        });
+
+        document.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+
+        document.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const dropZone = e.target.closest('.drop-zone');
+            if (dropZone && draggedElement) {
+                const componentType = draggedElement.dataset.type;
+                if (componentType !== 'template') {
+                    const newComponent = createComponent(componentType);
+                    dropZone.parentNode.insertBefore(newComponent, dropZone);
+                    dropZone.remove();
+                    addDropZone();
+                }
+            }
+        });
+
+        function createComponent(type) {
+            const component = document.createElement('div');
+            component.className = 'component-in-canvas';
+            component.innerHTML = getComponentHTML(type);
+            component.addEventListener('click', () => selectComponent(component));
+            return component;
+        }
+
+        function getComponentHTML(type) {
+            switch (type) {
+                case 'hero':
+                    return `
+                        <div class="component-controls">
+                            <button class="control-btn" onclick="editComponent(this)">Edit</button>
+                            <button class="control-btn" onclick="deleteComponent(this)">Delete</button>
+                        </div>
+                        <div class="hero-component">
+                            <h1 class="hero-title">Welcome to Our Website</h1>
+                            <p class="hero-subtitle">This is a hero section. Click to edit.</p>
+                        </div>
+                    `;
+                case 'text':
+                    return `
+                        <div class="component-controls">
+                            <button class="control-btn" onclick="editComponent(this)">Edit</button>
+                            <button class="control-btn" onclick="deleteComponent(this)">Delete</button>
+                        </div>
+                        <div class="text-component">
+                            <h2 class="text-heading">Heading</h2>
+                            <p class="text-content">This is a text block. You can add your content here.</p>
+                        </div>
+                    `;
+                case 'button':
+                    return `
+                        <div class="component-controls">
+                            <button class="control-btn" onclick="editComponent(this)">Edit</button>
+                            <button class="control-btn" onclick="deleteComponent(this)">Delete</button>
+                        </div>
+                        <div class="button-component">
+                            <button class="btn-primary">Click Me</button>
+                        </div>
+                    `;
+                case 'image':
+                    return `
+                        <div class="component-controls">
+                            <button class="control-btn" onclick="editComponent(this)">Edit</button>
+                            <button class="control-btn" onclick="deleteComponent(this)">Delete</button>
+                        </div>
+                        <div class="image-component">
+                            <img class="component-image" src="https://via.placeholder.com/400x200" alt="Placeholder Image">
+                        </div>
+                    `;
+                default:
+                    return '';
+            }
+        }
+
+        function addDropZone() {
+            const canvas = document.getElementById('canvas-content');
+            const dropZone = document.createElement('div');
+            dropZone.className = 'drop-zone';
+            dropZone.textContent = 'Drag components here';
+            canvas.appendChild(dropZone);
+        }
+
+        function selectComponent(component) {
+            if (selectedComponent) {
+                selectedComponent.classList.remove('selected');
+            }
+            selectedComponent = component;
+            component.classList.add('selected');
+            showProperties(component);
+        }
+
+        function showProperties(component) {
+            const propertiesContent = document.getElementById('properties-content');
+            const type = getComponentType(component);
+            propertiesContent.innerHTML = getPropertiesHTML(type, component);
+        }
+
+        function getComponentType(component) {
+            if (component.querySelector('.hero-component')) return 'hero';
+            if (component.querySelector('.text-component')) return 'text';
+            if (component.querySelector('.button-component')) return 'button';
+            if (component.querySelector('.image-component')) return 'image';
+            return '';
+        }
+
+        function getPropertiesHTML(type, component) {
+            switch (type) {
+                case 'hero':
+                    return `
+                        <div class="property-group">
+                            <label>Title</label>
+                            <input type="text" value="${component.querySelector('.hero-title').textContent}" onchange="updateHeroTitle(this.value)">
+                        </div>
+                        <div class="property-group">
+                            <label>Subtitle</label>
+                            <textarea onchange="updateHeroSubtitle(this.value)">${component.querySelector('.hero-subtitle').textContent}</textarea>
+                        </div>
+                    `;
+                case 'text':
+                    return `
+                        <div class="property-group">
+                            <label>Heading</label>
+                            <input type="text" value="${component.querySelector('.text-heading').textContent}" onchange="updateTextHeading(this.value)">
+                        </div>
+                        <div class="property-group">
+                            <label>Content</label>
+                            <textarea onchange="updateTextContent(this.value)">${component.querySelector('.text-content').textContent}</textarea>
+                        </div>
+                    `;
+                case 'button':
+                    return `
+                        <div class="property-group">
+                            <label>Button Text</label>
+                            <input type="text" value="${component.querySelector('.btn-primary').textContent}" onchange="updateButtonText(this.value)">
+                        </div>
+                        <div class="property-group">
+                            <label>Link URL</label>
+                            <input type="url" placeholder="https://example.com" onchange="updateButtonLink(this.value)">
+                        </div>
+                    `;
+                case 'image':
+                    return `
+                        <div class="property-group">
+                            <label>Image URL</label>
+                            <input type="url" value="${component.querySelector('.component-image').src}" onchange="updateImageSrc(this.value)">
+                        </div>
+                        <div class="property-group">
+                            <label>Alt Text</label>
+                            <input type="text" value="${component.querySelector('.component-image').alt}" onchange="updateImageAlt(this.value)">
+                        </div>
+                    `;
+                default:
+                    return '<p>Select a component to edit its properties</p>';
+            }
+        }
+
+        // Update functions
+        function updateHeroTitle(value) {
+            if (selectedComponent) selectedComponent.querySelector('.hero-title').textContent = value;
+        }
+
+        function updateHeroSubtitle(value) {
+            if (selectedComponent) selectedComponent.querySelector('.hero-subtitle').textContent = value;
+        }
+
+        function updateTextHeading(value) {
+            if (selectedComponent) selectedComponent.querySelector('.text-heading').textContent = value;
+        }
+
+        function updateTextContent(value) {
+            if (selectedComponent) selectedComponent.querySelector('.text-content').textContent = value;
+        }
+
+        function updateButtonText(value) {
+            if (selectedComponent) selectedComponent.querySelector('.btn-primary').textContent = value;
+        }
+
+        function updateButtonLink(value) {
+            if (selectedComponent) selectedComponent.querySelector('.btn-primary').onclick = () => window.open(value, '_blank');
+        }
+
+        function updateImageSrc(value) {
+            if (selectedComponent) selectedComponent.querySelector('.component-image').src = value;
+        }
+
+        function updateImageAlt(value) {
+            if (selectedComponent) selectedComponent.querySelector('.component-image').alt = value;
+        }
+
+        function editComponent(btn) {
+            const component = btn.closest('.component-in-canvas');
+            selectComponent(component);
+        }
+
+        function deleteComponent(btn) {
+            const component = btn.closest('.component-in-canvas');
+            component.remove();
+            if (selectedComponent === component) {
+                selectedComponent = null;
+                document.getElementById('properties-content').innerHTML = '<p>Select a component to edit its properties</p>';
+            }
+            if (document.querySelectorAll('.component-in-canvas').length === 0) {
+                addDropZone();
+            }
+        }
+
+        // Preview functionality
+        document.getElementById('preview-btn').addEventListener('click', () => {
+            const modal = document.getElementById('preview-modal');
+            const iframe = document.getElementById('preview-iframe');
+            const canvasContent = document.getElementById('canvas-content').innerHTML;
+            iframe.srcdoc = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <style>
+                        body { margin: 0; font-family: Arial, sans-serif; }
+                        .hero-component { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4rem 2rem; text-align: center; }
+                        .text-component { padding: 2rem; }
+                        .button-component { padding: 2rem; text-align: center; }
+                        .image-component { padding: 2rem; text-align: center; }
+                        .btn-primary { background: #667eea; color: white; border: none; padding: 1rem 2rem; border-radius: 4px; cursor: pointer; }
+                    </style>
+                </head>
+                <body>${canvasContent}</body>
+                </html>
+            `;
+            modal.style.display = 'flex';
+        });
+
+        document.getElementById('preview-close').addEventListener('click', () => {
+            document.getElementById('preview-modal').style.display = 'none';
+        });
+
+        // AI Suggest Layout (simulated)
+        document.getElementById('ai-suggest').addEventListener('click', () => {
+            alert('AI suggests adding a hero section, followed by text blocks and a call-to-action button for optimal user engagement.');
+        });
+
+        // Export functionality (simulated)
+        document.getElementById('export-btn').addEventListener('click', () => {
+            const html = document.getElementById('canvas-content').innerHTML;
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'website.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Initialize
+        addDropZone();
+    </script>
+</body>
+</html>
